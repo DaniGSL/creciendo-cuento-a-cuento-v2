@@ -14,8 +14,30 @@ const PUBLIC_API_ROUTES = ["/api/auth/login"];
 // Routes that require admin cookie
 const ADMIN_ROUTES = ["/admin", "/api/admin"];
 
+// Modo mantenimiento: toda la web muestra el aviso y la API responde 503.
+// Para desactivarlo, cambia a false.
+const MAINTENANCE_MODE = true;
+const MAINTENANCE_PATH = "/mantenimiento";
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // ── Maintenance mode ─────────────────────────────────────────────
+  if (MAINTENANCE_MODE) {
+    if (pathname === MAINTENANCE_PATH) {
+      return NextResponse.next();
+    }
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Plataforma en mantenimiento" },
+        { status: 503 }
+      );
+    }
+    return NextResponse.redirect(new URL(MAINTENANCE_PATH, request.url));
+  }
+  if (pathname === MAINTENANCE_PATH) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
 
   // ── Admin routes ─────────────────────────────────────────────────
   if (ADMIN_ROUTES.some((r) => pathname.startsWith(r))) {
